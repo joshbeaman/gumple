@@ -180,3 +180,7 @@ button { cursor: pointer; }
   .question .button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Practice version only */
+.practice { position: sticky; bottom: 0; z-index: 5; background: var(--ink); color: #fff; display: flex; justify-content: center; align-items: center; gap: 1.25rem; padding: 0.6rem 1.25rem; }
+.practice button { border: 0; border-radius: 999px; background: var(--history); color: var(--ink); font-weight: 700; min-height: 2.75rem; padding: 0 1.4rem; }

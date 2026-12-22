@@ -18,6 +18,10 @@ export PATH=~/Projects/.tools/node/bin:$PATH && cd ~/Projects/gumple && npm run 
 
 **Use your own domain:** add it in Vercel under **Settings > Domains**. Then add an environment variable `NEXT_PUBLIC_SITE_URL` (for example `https://gumple.com`) and publish again, so shared scores link to it.
 
+## Practice version
+
+Double-click `Practice.command` in Finder to play on your computer as many times as you like. **New game** picks seven new questions at random. It uses its own throwaway database, so nothing reaches the live site. Close the Terminal window it opens to stop it.
+
 ## Run it on your computer
 
 ```bash

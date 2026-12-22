@@ -1,5 +1,6 @@
 import "server-only";
 import postgres from "postgres";
+import { isPractice } from "./practice";
 
 export type Row = Record<string, any>;
 export type Query = (text: string, params?: unknown[]) => Promise<Row[]>;
@@ -27,7 +28,7 @@ async function connect(): Promise<Query> {
   // On your own computer: a small real Postgres, saved in the .data folder.
   const [{ PGlite }, fs] = await Promise.all([import("@electric-sql/pglite"), import("node:fs/promises")]);
   await fs.mkdir(".data", { recursive: true });
-  const db = await PGlite.create(".data/gumple");
+  const db = await PGlite.create(isPractice() ? ".data/practice" : ".data/gumple");
   await db.exec(await fs.readFile("supabase/setup.sql", "utf8"));
   return async (text, params = []) => (await db.query<Row>(text, params as any[])).rows;
 }
