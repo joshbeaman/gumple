@@ -64,7 +64,7 @@ function toResult(r: Row, g: Row, rates: Rates): ResultRow {
     ...toPublic(r, currency), guess: guess == null ? null : Number(guess), score: g.score,
     answer: convert(Number(r.answer), r.currency, currency, rates),
     originalAnswer: Number(r.answer), originalCurrency: r.currency,
-    explanation: r.explanation, period: r.period, source: r.source, sourceUrl: r.source_url,
+    explanation: r.explanation,
   };
 }
 

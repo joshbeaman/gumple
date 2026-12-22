@@ -52,6 +52,16 @@ test("the score curve peaks where the scores are", () => {
   assert.equal(scoreCurve([{ total: 0, players: 3 }])[0], 1);
   assert.equal(scoreCurve([{ total: 700, players: 3 }])[70], 1);
 });
+test("every amount of money names its currency", () => {
+  assert.equal(money(48890955, "USD"), "$48.89M USD");
+  assert.equal(money(30e6, "GBP"), "£30M GBP");
+  assert.equal(money(26.44, "AUD"), "$26.44 AUD");
+  for (const c of COUNTRIES) assert.ok(money(1234.5, c.currency).includes(c.currency), c.currency);
+  for (const q of questions) {
+    for (const [text] of q.explanation.matchAll(/[$£€₹][\d,.]*\d( million| billion)?(.{0,4})/g)) assert.match(text, / (USD|GBP|EUR|INR|AUD)$/, q.id);
+    assert.doesNotMatch(q.question + q.clarification, /[$£€₹]/, q.id);
+  }
+});
 test("every question is complete", () => {
   assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
   for (const q of questions) {

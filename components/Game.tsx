@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Explanation, Versus } from "@/components/Answer";
+import { Closeness, Versus } from "@/components/Answer";
 import { Timer } from "@/components/Timer";
 import { COUNTRIES, currencyOf } from "@/lib/countries";
 import { CATEGORY_NAMES, QUESTION_COUNT, QUESTION_SECONDS, currencyName, parseAmount, type PlayState } from "@/lib/game";
@@ -168,7 +168,7 @@ export function Game({ initial, suggested }: { initial: PlayState; suggested: st
               <span>{shown.score}</span> {shown.score === 1 ? "point" : "points"}
             </h1>
             <p className="clarify"><b>{pointsLine(shown.score, shown.guess === null)}</b> {done ? "Your final score is" : "Your total so far is"} {total}.</p>
-            <div className="reveal"><Versus row={shown} /><Explanation row={shown} /></div>
+            <div className="reveal"><Versus row={shown} /><Closeness row={shown} /></div>
           </>
         )}
 

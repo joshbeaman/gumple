@@ -47,6 +47,8 @@ There are 56, eight per category, which is **eight days without a repeat**. Afte
 - **Timer:** 30 seconds a question, set by `QUESTION_SECONDS` in `lib/game.ts`. The server keeps the time, so refreshing the page does not restart it. When time runs out, whatever is typed is submitted; an empty box scores 0.
 - **Currency:** players choose a country before the first question, and the choice is saved with their player record. When accounts are added, they can use that same setting. `lib/countries.ts` holds the list.
 - **Exchange rates:** fetched once a day from [ExchangeRate-API](https://www.exchangerate-api.com) and kept for that whole game. If that fails, the site uses the last saved rates. The free service requires the credit link on the results page.
+- Every amount shows its currency code. When you write an explanation, do the same: "$15 million USD".
+- Question sources are kept in the database for fact-checking but are not shown to players.
 - Old prices are converted at today's rate, not the rate of the time.
 - Each answer is sent to a player only after they have locked in that question.
 - Players are recognised by a cookie, with no sign-up. Someone who clears it can play again as a new player. Proper accounts would close that gap.

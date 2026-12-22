@@ -41,12 +41,14 @@ export function parseAmount(text: string): number | null {
   return Number.isFinite(value) && value <= MAX_GUESS ? value : null;
 }
 
+/** Always names the currency, since "$" alone could mean many: "$48.89M USD", "CHF 6.70". */
 export function money(value: number, currency: string): string {
   const big = value >= 1e6;
-  return new Intl.NumberFormat("en-US", {
-    style: "currency", currency, notation: big ? "compact" : "standard",
+  const text = new Intl.NumberFormat("en-US", {
+    style: "currency", currency, currencyDisplay: "narrowSymbol", notation: big ? "compact" : "standard",
     ...(big ? { minimumFractionDigits: 0, maximumFractionDigits: 2 } : Number.isInteger(value) || value >= 10_000 ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}),
   }).format(value);
+  return text.includes(currency) ? text : `${text} ${currency}`;
 }
 
 export const currencyName = (currency: string) =>
@@ -106,7 +108,7 @@ export type PublicQuestion = { position: number; category: Category; question: s
 /** A finished question. Amounts are in the player's currency; guess is null if time ran out. */
 export type ResultRow = PublicQuestion & {
   guess: number | null; answer: number; score: number; originalAnswer: number; originalCurrency: string;
-  explanation: string; period: string; source: string; sourceUrl: string;
+  explanation: string;
 };
 export type PlayState = {
   date: string; country: string | null; categories: Category[]; answered: ResultRow[];

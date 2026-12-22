@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Explanation, Versus } from "@/components/Answer";
+import { Versus } from "@/components/Answer";
 import { Countdown } from "@/components/Countdown";
 import { NameForm } from "@/components/NameForm";
 import { ScoreCurve } from "@/components/ScoreCurve";
@@ -65,7 +65,7 @@ export default async function ResultsPage() {
               </p>
               <h3>{r.question}</h3>
               <Versus row={r} />
-              <Explanation row={r} />
+              <p>{r.explanation}</p>
             </div>
           </li>
         ))}
@@ -79,7 +79,7 @@ export default async function ResultsPage() {
         <div><dt>your average</dt><dd>{results.personalAverage}</dd></div>
       </dl>
       <p className="next"><Countdown /></p>
-      <p className="source"><a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">Rates By Exchange Rate API</a></p>
+      <p className="credit"><a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">Rates By Exchange Rate API</a></p>
     </main>
   );
 }
