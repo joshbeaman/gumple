@@ -6,11 +6,9 @@ Seven money questions a day, the same for everyone. Built with Next.js and a Sup
 
 https://gumple.vercel.app, in the Vercel project `gumple`. Its Supabase database, `gumple-db`, was added through Vercel and is on the free plan. To open it, go to the project in Vercel, then **Storage**.
 
-**Publish a change** to the code or design:
+**Publish a change:** push to the `main` branch on GitHub. Vercel builds it and puts it live, usually within a couple of minutes. If the build fails, the live site stays as it was. To undo a bad change, open the project in Vercel, go to **Deployments** and roll back to an earlier one.
 
-```bash
-export PATH=~/Projects/.tools/node/bin:$PATH && cd ~/Projects/gumple && npx vercel --prod
-```
+Questions live in the database, so pushing to GitHub does not change them.
 
 **Add new questions** from `data/questions.ts` to the live database:
 
