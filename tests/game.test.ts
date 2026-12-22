@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { COUNTRIES } from "../lib/countries.ts";
+import { cleanName, convert, countStreak, currencyName, money, parseAmount, scoreCurve, scoreGuess } from "../lib/game.ts";
+import rates from "../data/rates.json" with { type: "json" };
+import { questions } from "../data/questions.ts";
+
+test("scores match the table in the brief", () => {
+  const cases = [[100000, 100], [95000, 95], [110000, 90], [150000, 50], [200000, 0], [900000, 0], [0, 0]];
+  for (const [guess, points] of cases) assert.equal(scoreGuess(guess, 100000), points);
+});
+test("small, zero, half-point and range answers score sensibly", () => {
+  assert.equal(scoreGuess(1.35, 1.5), 90);
+  assert.equal(scoreGuess(0, 0), 100);
+  assert.equal(scoreGuess(1, 0), 0);
+  assert.equal(scoreGuess(99.5, 100), 100);
+  assert.equal(scoreGuess(1.005, 1), 100);
+  assert.equal(scoreGuess(95, 100, 90, 110), 100);
+  assert.equal(scoreGuess(81, 100, 90, 110), 90);
+  assert.equal(scoreGuess(121, 100, 90, 110), 90);
+});
+test("amounts are read the way people type them", () => {
+  const good: [string, number][] = [["1,500", 1500], ["8.2m", 8.2e6], ["$3 billion", 3e9], [".5", 0.5], ["12.", 12], ["0", 0], ["26.2 bn", 26.2e9], ["9999t", 9999e12]];
+  for (const [text, value] of good) assert.equal(parseAmount(text), value, text);
+  for (const text of ["", "-5", "abc", "1.2.3", "5 zillion", "9999999t", "1e5"]) assert.equal(parseAmount(text), null, text);
+});
+test("streaks", () => {
+  assert.equal(countStreak(["2026-03-02", "2026-03-01", "2026-02-28", "2026-02-26"], "2026-03-02"), 3);
+  assert.equal(countStreak(["2026-03-01"], "2026-03-02"), 1);
+  assert.equal(countStreak(["2026-02-27"], "2026-03-02"), 0);
+  assert.equal(countStreak([], "2026-03-02"), 0);
+});
+test("names", () => {
+  assert.equal(cleanName("  Zoë   B "), "Zoë B");
+  for (const bad of ["a", "x".repeat(21), "<b>hi</b>", 5, null]) assert.equal(cleanName(bad), null);
+});
+test("every country and question has a working currency", () => {
+  assert.ok(COUNTRIES.length > 50);
+  assert.equal(new Set(COUNTRIES.map((c) => c.code)).size, COUNTRIES.length);
+  for (const code of [...COUNTRIES.map((c) => c.currency), ...questions.map((q) => q.currency)]) {
+    assert.ok((rates as Record<string, number>)[code] > 0 && currencyName(code) !== code, code);
+  }
+  assert.equal(convert(1.1, "GBP", "GBP", rates), 1.1);
+  const there = convert(100, "USD", "JPY", rates);
+  assert.ok(Math.abs(convert(there, "JPY", "USD", rates) - 100) < 1e-9);
+});
+test("the score curve peaks where the scores are", () => {
+  const curve = scoreCurve([{ total: 300, players: 5 }, { total: 600, players: 1 }]);
+  assert.equal(curve.length, 71);
+  assert.equal(curve.indexOf(Math.max(...curve)), 30);
+  assert.ok(curve[60] > curve[50] && curve[60] < 0.5);
+  assert.equal(scoreCurve([{ total: 0, players: 3 }])[0], 1);
+  assert.equal(scoreCurve([{ total: 700, players: 3 }])[70], 1);
+});
+test("every question is complete", () => {
+  assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
+  for (const q of questions) {
+    assert.ok(q.answer > 0 && q.explanation && q.clarification && q.url.startsWith("https://"), q.id);
+    assert.ok(q.id.startsWith(q.category.slice(0, 3)), q.id);
+    assert.ok(money(q.answer, q.currency), q.id);
+  }
+});

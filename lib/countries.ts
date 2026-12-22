@@ -1,0 +1,8 @@
+/** Code, name, currency. "ZZ" is for anywhere not listed. */
+const LIST = `AR Argentina ARS|AU Australia AUD|AT Austria EUR|BD Bangladesh BDT|BE Belgium EUR|BR Brazil BRL|BG Bulgaria EUR|CA Canada CAD|CL Chile CLP|CN China CNY|CO Colombia COP|CR Costa Rica CRC|HR Croatia EUR|CY Cyprus EUR|CZ Czechia CZK|DK Denmark DKK|DO Dominican Republic DOP|EG Egypt EGP|EE Estonia EUR|FI Finland EUR|FR France EUR|DE Germany EUR|GH Ghana GHS|GR Greece EUR|HK Hong Kong HKD|HU Hungary HUF|IS Iceland ISK|IN India INR|ID Indonesia IDR|IE Ireland EUR|IL Israel ILS|IT Italy EUR|JM Jamaica JMD|JP Japan JPY|KE Kenya KES|LV Latvia EUR|LT Lithuania EUR|LU Luxembourg EUR|MY Malaysia MYR|MT Malta EUR|MX Mexico MXN|MA Morocco MAD|NP Nepal NPR|NL Netherlands EUR|NZ New Zealand NZD|NG Nigeria NGN|NO Norway NOK|PK Pakistan PKR|PE Peru PEN|PH Philippines PHP|PL Poland PLN|PT Portugal EUR|RO Romania RON|SA Saudi Arabia SAR|SG Singapore SGD|SK Slovakia EUR|SI Slovenia EUR|ZA South Africa ZAR|KR South Korea KRW|ES Spain EUR|LK Sri Lanka LKR|SE Sweden SEK|CH Switzerland CHF|TW Taiwan TWD|TH Thailand THB|TT Trinidad and Tobago TTD|TR Turkey TRY|UA Ukraine UAH|AE United Arab Emirates AED|GB United Kingdom GBP|US United States USD|UY Uruguay UYU|VN Vietnam VND|ZZ Somewhere else USD`;
+
+export type Country = { code: string; name: string; currency: string };
+export const COUNTRIES: Country[] = LIST.split("|").map((c) => ({ code: c.slice(0, 2), name: c.slice(3, -4), currency: c.slice(-3) }));
+const byCode = new Map(COUNTRIES.map((c) => [c.code, c]));
+export const isCountry = (code: unknown): code is string => typeof code === "string" && byCode.has(code);
+export const currencyOf = (code: string | null | undefined) => byCode.get(code ?? "")?.currency ?? "USD";
