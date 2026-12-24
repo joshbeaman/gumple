@@ -13,7 +13,7 @@ Questions live in the database, so pushing to GitHub does not change them.
 **Add new questions** from `data/questions.ts` to the live database:
 
 ```bash
-export PATH=~/Projects/.tools/node/bin:$PATH && cd ~/Projects/gumple && npm run db:sql && npx vercel env run -e production -- node scripts/db-setup.ts
+export PATH=~/Projects/.tools/node/bin:$PATH && cd ~/builds/gumple && npm run db:sql && npx vercel env run -e production -- node scripts/db-setup.ts
 ```
 
 **Use your own domain:** add it in Vercel under **Settings > Domains**. Then add an environment variable `NEXT_PUBLIC_SITE_URL` (for example `https://gumple.com`) and publish again, so shared scores link to it.
@@ -25,7 +25,7 @@ Double-click `Practice.command` in Finder to play on your computer as many times
 ## Run it on your computer
 
 ```bash
-export PATH=~/Projects/.tools/node/bin:$PATH && cd ~/Projects/gumple && npm run dev
+export PATH=~/Projects/.tools/node/bin:$PATH && cd ~/builds/gumple && npm run dev
 ```
 
 Open http://localhost:3000. It uses a small test database in the `.data` folder. To start over, stop the site and delete that folder. To play again the same day, use a private browser window.
@@ -34,21 +34,23 @@ Open http://localhost:3000. It uses a small test database in the `.data` folder.
 
 ## Questions
 
-There are 56, eight per category, which is **eight days without a repeat**. After that, the site reuses the ones shown longest ago. Add more before then.
+There are 74, at least 10 per category, which is **10 days without a repeat**. After that, the site reuses the ones shown longest ago. Add more before then.
 
 - **Add or edit:** use the `questions` table in Supabase's **Table Editor**. A new question is a `draft` until you set `status` to `approved`. Give the answer in any currency; players see it converted to theirs.
-- **Plan a day:** add rows to `daily_games` with the date, the position (1 to 7) and the question's id. Any position you leave empty is filled automatically when that day starts (midnight UTC). Don't change a day once people are playing it.
-- **Accept a range:** fill in `answer_min` and `answer_max`. Any guess inside scores 100.
+- **Retire a question:** set its `status` to `draft`. Do not delete it, because past results point to it. Ids in the `retired` list in `data/questions.ts` are set to `draft` each time `supabase/setup.sql` runs.
+- **Plan a day:** add rows to `daily_games` with the date, the position (1 to 7) and the question's id. Any position you leave empty is filled automatically the first time someone opens that day's game. That can be up to 14 hours before the date begins in UTC, because New Zealand and the Pacific islands get there first, so plan at least two days ahead. Don't change a day once people are playing it.
+- **Accept a range:** fill in both `answer_min` and `answer_max`, or set `range: [15000, 40000]` in `data/questions.ts`. Any guess inside scores 100, and outside it points are lost by the distance from the nearer end. `answer` still needs a value inside the range, but players see the range. They are told beforehand that the answer is a range, but not what it is.
 
 `data/questions.ts` is the starting set. `npm run db:sql` rebuilds `supabase/setup.sql` from it. Running that file again adds new questions but does not change existing ones.
 
-**Some answers go out of date.** Check the ones whose `period` says "Since", "From" or "Checked", such as minimum wages, the UK TV licence and the Taj Mahal ticket.
+**Some answers go out of date.** Check the ones whose `period` says "Since", "From" or "Checked", such as Netflix, Costco prices, minimum wages and Disneyland tickets.
 
 ## How it works
 
 - `lib/game.ts`: scoring and other rules, shared with the browser. It holds no answers.
 - `lib/engine.ts`: daily questions, answer locking, results and ranking. Runs only on the server.
 - **Timer:** 30 seconds a question, set by `QUESTION_SECONDS` in `lib/game.ts`. The server keeps the time, so refreshing the page does not restart it. When time runs out, whatever is typed is submitted; an empty box scores 0.
+- **Day:** each player gets the new game at midnight in the time zone their device is set to. `components/LocalDay.tsx` saves the device's offset from UTC in a cookie, and the server adds it to its own clock. Everyone still gets the same questions for a given date, and each date's leaderboard stays open until that day has ended everywhere, about 50 hours.
 - **Currency:** players choose a country before the first question, and the choice is saved with their player record. When accounts are added, they can use that same setting. `lib/countries.ts` holds the list.
 - **Exchange rates:** fetched once a day from [ExchangeRate-API](https://www.exchangerate-api.com) and kept for that whole game. If that fails, the site uses the last saved rates. The free service requires the credit link on the results page.
 - Every amount shows its currency code. When you write an explanation, do the same: "$15 million USD".

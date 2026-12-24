@@ -9,15 +9,15 @@ import { Share } from "@/components/Share";
 import { Total } from "@/components/Total";
 import { query } from "@/lib/db";
 import { getResults, latestFinishedDate } from "@/lib/engine";
-import { CATEGORY_NAMES, MAX_TOTAL, gameNumber, utcDate, verdict } from "@/lib/game";
-import { getPlayer } from "@/lib/player";
+import { CATEGORY_NAMES, MAX_TOTAL, gameNumber, localDate, verdict } from "@/lib/game";
+import { getOffset, getPlayer } from "@/lib/player";
 
 export const metadata: Metadata = { title: "Your results" };
 export const dynamic = "force-dynamic";
 
 export default async function ResultsPage() {
   const player = await getPlayer();
-  const date = await latestFinishedDate(query, player, utcDate());
+  const date = await latestFinishedDate(query, player, localDate(Date.now(), await getOffset()));
   const results = date && (await getResults(query, player, date));
   if (!results) redirect("/play");
 

@@ -15,7 +15,16 @@ const DAY = 86_400_000;
 export const utcDate = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 export const addDays = (date: string, days: number) => utcDate(Date.parse(date) + days * DAY);
 export const gameNumber = (date: string) => Math.max(1, Math.round((Date.parse(date) - Date.parse(LAUNCH_DATE)) / DAY) + 1);
-export const msToNextGame = (now = Date.now()) => DAY - (now % DAY);
+
+/** Minutes ahead of UTC. The limits are the earliest and latest time zones on Earth. */
+export const isOffset = (v: number) => Number.isInteger(v) && v >= -12 * 60 && v <= 14 * 60;
+/** The player's local time, written as if it were UTC, so its date and hour can be read directly. */
+export const localTime = (now: number, offset: number) => now + offset * 60_000;
+export const localDate = (now: number, offset: number) => utcDate(localTime(now, offset));
+/** Set by the browser so the server knows the player's time zone. */
+export const OFFSET_COOKIE = "gumple_offset";
+/** Browser only: what the player's own device says. */
+export const deviceOffset = (now = Date.now()) => -new Date(now).getTimezoneOffset();
 
 /** 100 for an exact guess, losing one point per 1% of error. A range, if set, counts as exact. */
 export function scoreGuess(guess: number, answer: number, min?: number | null, max?: number | null): number {
@@ -49,6 +58,11 @@ export function money(value: number, currency: string): string {
     ...(big ? { minimumFractionDigits: 0, maximumFractionDigits: 2 } : Number.isInteger(value) || value >= 10_000 ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}),
   }).format(value);
   return text.includes(currency) ? text : `${text} ${currency}`;
+}
+
+/** One price, or both ends if any price in a range is right: "$15,000 to $40,000 CAD". */
+export function moneyRange(low: number, high: number, currency: string): string {
+  return low === high ? money(low, currency) : `${money(low, currency).replace(` ${currency}`, "")} to ${money(high, currency)}`;
 }
 
 export const currencyName = (currency: string) =>
@@ -104,10 +118,13 @@ export function scoreCurve(groups: ScoreGroup[]): number[] {
 }
 
 // What the browser is allowed to see.
-export type PublicQuestion = { position: number; category: Category; question: string; clarification: string; currency: string; converted: boolean };
-/** A finished question. Amounts are in the player's currency; guess is null if time ran out. */
+export type PublicQuestion = { position: number; category: Category; question: string; clarification: string; currency: string; converted: boolean; range: boolean };
+/**
+ * A finished question. Amounts are in the player's currency; guess is null if time ran out.
+ * Any guess from low to high is right. They are the same number unless the answer is a range.
+ */
 export type ResultRow = PublicQuestion & {
-  guess: number | null; answer: number; score: number; originalAnswer: number; originalCurrency: string;
+  guess: number | null; low: number; high: number; score: number; originalLow: number; originalHigh: number; originalCurrency: string;
   explanation: string;
 };
 export type PlayState = {

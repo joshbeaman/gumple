@@ -2,7 +2,7 @@
 // argument so the tests can run it against a throwaway database.
 import { currencyOf } from "./countries.ts";
 import {
-  CATEGORIES, QUESTION_COUNT, QUESTION_SECONDS, addDays, convert, countStreak, scoreGuess, utcDate,
+  CATEGORIES, QUESTION_COUNT, QUESTION_SECONDS, addDays, convert, countStreak, localDate, localTime, scoreGuess,
   type Category, type LeaderboardRow, type PlayState, type PublicQuestion, type Rates, type ResultRow, type Results, type ScoreGroup,
 } from "./game.ts";
 import { getRates } from "./rates.ts";
@@ -51,19 +51,24 @@ async function loadTurn(q: Query, player: string, date: string, position: number
 const loadCountry = async (q: Query, player: string | null): Promise<string | null> =>
   (player && (await q(`select country from players where id = $1::uuid`, [player]))[0]?.country) || null;
 
+/** The lowest and highest right answers, in the question's own currency. */
+const bounds = (r: Row): [number, number] => [Number(r.answer_min ?? r.answer), Number(r.answer_max ?? r.answer)];
+
 const toPublic = (r: Row, currency: string): PublicQuestion => ({
   position: r.position, category: r.category as Category, question: r.question,
   clarification: r.clarification, currency, converted: currency !== r.currency,
+  range: bounds(r)[0] !== bounds(r)[1],
 });
 
 /** A question the player has finished, with its answer. */
 function toResult(r: Row, g: Row, rates: Rates): ResultRow {
   const currency = g.currency ?? r.currency;
   const guess = g.local_guess ?? g.guess;
+  const [low, high] = bounds(r);
   return {
     ...toPublic(r, currency), guess: guess == null ? null : Number(guess), score: g.score,
-    answer: convert(Number(r.answer), r.currency, currency, rates),
-    originalAnswer: Number(r.answer), originalCurrency: r.currency,
+    low: convert(low, r.currency, currency, rates), high: convert(high, r.currency, currency, rates),
+    originalLow: low, originalHigh: high, originalCurrency: r.currency,
     explanation: r.explanation,
   };
 }
@@ -87,23 +92,23 @@ export async function getPlayState(q: Query, player: string | null, date: string
   };
 }
 
-/** A game started before midnight UTC can be finished for one hour after it. */
-export async function currentDate(q: Query, player: string | null, now = Date.now()): Promise<string> {
-  const today = utcDate(now);
-  if (!player || now % 86_400_000 > MIDNIGHT_GRACE_MS) return today;
+/** The day it is for the player. A game started before their midnight can be finished for one hour after it. */
+export async function currentDate(q: Query, player: string | null, now: number, offset: number): Promise<string> {
+  const today = localDate(now, offset);
+  if (!player || localTime(now, offset) % 86_400_000 > MIDNIGHT_GRACE_MS) return today;
   const yesterday = addDays(today, -1);
   const done = (await loadGuesses(q, player, yesterday)).length;
   const started = done > 0 || (await loadTurn(q, player, yesterday, 1)) !== null;
   return started && done < QUESTION_COUNT ? yesterday : today;
 }
 
-async function requireOpen(q: Query, player: string, date: string, now: number) {
-  if (date !== (await currentDate(q, player, now))) throw new GameError("That game has ended. Refresh to play today's.");
+async function requireOpen(q: Query, player: string, date: string, now: number, offset: number) {
+  if (date !== (await currentDate(q, player, now, offset))) throw new GameError("That game has ended. Refresh to play today's.");
 }
 
 /** Shows the next question and starts its clock. Asking again does not restart the clock. */
-export async function startTurn(q: Query, player: string, date: string, country: string | null, now = Date.now()) {
-  await requireOpen(q, player, date, now);
+export async function startTurn(q: Query, player: string, date: string, country: string | null, now: number, offset: number) {
+  await requireOpen(q, player, date, now, offset);
   await closeExpiredTurn(q, player, date, now);
   await q(`insert into players (id) values ($1::uuid) on conflict do nothing`, [player]);
   const position = (await loadGuesses(q, player, date)).length + 1;
@@ -121,8 +126,8 @@ export async function startTurn(q: Query, player: string, date: string, country:
 }
 
 /** Locks in an answer, given in the player's currency. null means they ran out of time. */
-export async function submitGuess(q: Query, player: string, date: string, position: number, guess: number | null, now = Date.now()) {
-  await requireOpen(q, player, date, now);
+export async function submitGuess(q: Query, player: string, date: string, position: number, guess: number | null, now: number, offset: number) {
+  await requireOpen(q, player, date, now, offset);
   const started = await loadTurn(q, player, date, position);
   if (started === null) throw new GameError("That question has not started yet.");
   const late = now > started + QUESTION_SECONDS * 1000 + LATE_GRACE_MS;
@@ -142,8 +147,7 @@ async function saveGuess(q: Query, player: string, date: string, position: numbe
   const [rates, country] = [await getRates(q, date), await loadCountry(q, player)];
   const currency = currencyOf(country);
   const guess = local === null ? null : convert(local, currency, question.currency, rates);
-  const optional = (v: unknown) => (v == null ? null : Number(v));
-  const score = guess === null ? 0 : scoreGuess(guess, Number(question.answer), optional(question.answer_min), optional(question.answer_max));
+  const score = guess === null ? 0 : scoreGuess(guess, Number(question.answer), ...bounds(question));
   // Saved only if it is the next question in order and has no answer yet.
   const saved = await q(
     `insert into guesses (player_id, game_date, position, question_id, guess, score, local_guess, currency)

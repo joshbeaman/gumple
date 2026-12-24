@@ -134,7 +134,7 @@ export function Game({ initial, suggested }: { initial: PlayState; suggested: st
           <>
             <p className="where">Question {position} of {QUESTION_COUNT}: {CATEGORY_NAMES[turn.question.category]}</p>
             <h1>{turn.question.question}</h1>
-            <p className="clarify">{turn.question.clarification}{turn.question.converted && " Converted at today's exchange rate."}</p>
+            <p className="clarify">{turn.question.clarification}{turn.question.converted && " Converted at today's exchange rate."}{turn.question.range && " The answer is a range: any guess inside it scores 100."}</p>
             <form onSubmit={submit} noValidate>
               <div className="field">
                 <label htmlFor="guess">Your estimate in {currencyName(turn.question.currency)}</label>

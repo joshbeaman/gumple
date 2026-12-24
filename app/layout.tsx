@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bagel_Fat_One, Rubik } from "next/font/google";
+import { LocalDay } from "@/components/LocalDay";
 import { PracticeBar } from "@/components/PracticeBar";
 import { isPractice } from "@/lib/practice";
 import "./globals.css";
@@ -23,7 +24,7 @@ export const viewport: Viewport = { themeColor: "#ffb3d4", colorScheme: "light" 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
-      <body>{children}{isPractice() && <PracticeBar />}</body>
+      <body><LocalDay />{children}{isPractice() && <PracticeBar />}</body>
     </html>
   );
 }

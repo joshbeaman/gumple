@@ -4,13 +4,13 @@ import { Machine } from "@/components/Machine";
 import { query } from "@/lib/db";
 import { currentDate, getPlayState } from "@/lib/engine";
 import { QUESTION_COUNT, gameNumber } from "@/lib/game";
-import { getPlayer } from "@/lib/player";
+import { getOffset, getPlayer } from "@/lib/player";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const player = await getPlayer();
-  const date = await currentDate(query, player);
+  const date = await currentDate(query, player, Date.now(), await getOffset());
   const { answered: finished, turn } = await getPlayState(query, player, date);
   const answered = finished.length;
   const done = answered === QUESTION_COUNT;

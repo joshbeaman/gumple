@@ -11,5 +11,5 @@ export async function POST(request: Request) {
     return badRequest("Enter an amount as a number.");
   }
   const amount = guess === null ? null : Math.round(guess * 100) / 100;
-  return playMove(date, (player) => submitGuess(query, player, date, position, amount));
+  return playMove(date, (player, now, offset) => submitGuess(query, player, date, position, amount, now, offset));
 }

@@ -1,13 +1,14 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
-import { CATEGORIES, utcDate } from "@/lib/game";
+import { CATEGORIES, localDate } from "@/lib/game";
+import { getOffset } from "@/lib/player";
 import { isPractice } from "@/lib/practice";
 
 /** Practice only: picks seven new questions at random and makes you a new player. */
 export async function POST() {
   if (!isPractice()) return new NextResponse(null, { status: 404 });
-  const today = utcDate();
+  const today = localDate(Date.now(), await getOffset());
   for (const table of ["guesses", "turns", "daily_games"]) await query(`delete from ${table} where game_date = $1::date`, [today]);
   for (const [i, category] of CATEGORIES.entries()) {
     await query(
